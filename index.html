@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KPI Admin Gudang 21</title>
+<meta name="theme-color" content="#1d3341">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KPI G21">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -46,12 +54,14 @@ td input{width:100%;padding:5px 6px}
 .log b{font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:6px;font-weight:600}
 .toast[hidden]{display:none}
+header button[hidden],#iosTip[hidden]{display:none}
 .only-err[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><h1>KPI Admin Gudang 21</h1><small id="per"></small></header>
+<header><h1>KPI Admin Gudang 21</h1><small id="per"></small><button class="b p" id="inst" type="button" hidden>Install aplikasi</button></header>
+<div class="box" id="iosTip" hidden style="padding:10px 14px">Untuk install di iPhone/iPad: buka di Safari, ketuk tombol Share (kotak dengan panah), lalu pilih <b>Add to Home Screen</b>. <button class="b" type="button" id="iosX" style="padding:2px 9px;margin-left:6px">Tutup</button></div>
 <nav id="tabs">
   <button data-t="catat" class="on">Catat</button><button data-t="nilai">Penilaian</button><button data-t="tren">Tren mingguan</button><button data-t="atur">Pengaturan</button>
 </nav>
@@ -218,6 +228,19 @@ function renderAll(keepAtur){const n=$('fNama').value,i=$('fInd').value;fillForm
   $('per').textContent='Periode '+fmtD(S().mulai)+' s/d '+fmtD(S().selesai);renderLog();renderNilai();renderTren();if(!keepAtur||!$('atur').contains(document.activeElement))renderAtur();formState()}
 $('fTgl').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 renderAll();
+
+// ---------- INSTALL (HP, tablet, PC) ----------
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}   // minta browser tidak menghapus data
+let instEv = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; $('inst').hidden = false; });
+$('inst').onclick = async () => { if (!instEv) return; instEv.prompt(); await instEv.userChoice.catch(() => {}); instEv = null; $('inst').hidden = true; };
+window.addEventListener('appinstalled', () => { $('inst').hidden = true; toast('Aplikasi terpasang'); });
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let tipOff = false; try { tipOff = localStorage.getItem('kpi-g21-iostip') === '1'; } catch(e){}
+if (isIOS && !standalone && !tipOff) $('iosTip').hidden = false;
+$('iosX').onclick = () => { $('iosTip').hidden = true; try { localStorage.setItem('kpi-g21-iostip', '1'); } catch(e){} };
 </script>
 </body>
 </html>
