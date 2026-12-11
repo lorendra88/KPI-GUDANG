@@ -207,8 +207,17 @@ function renderAtur(){const s=S();
    Object.keys(s.sbr).map(k=>'<label>Bobot sumber: '+k+'<input type="number" step="any" data-m="sbr|'+k+'" value="'+s.sbr[k]+'"></label>').join('')+
    Object.keys(s.fb).map(k=>'<label>Faktor bonus '+k+' (%)<input type="number" step="any" data-m="fb|'+k+'" value="'+s.fb[k]+'"></label>').join('');
   $('sPpl').innerHTML=s.ppl.map((p,i)=>'<tr><td><input data-p="'+i+'|n" value="'+esc(p.n)+'"></td><td><select data-p="'+i+'|r">'+Object.keys(s.ind).map(r=>'<option'+(r===p.r?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></td><td><input type="number" data-p="'+i+'|b" value="'+p.b+'"></td><td><button class="b x" type="button" data-rp="'+i+'">Hapus</button></td></tr>').join('');
-  $('sInd').innerHTML=Object.entries(s.ind).map(([r,L])=>{const t=L.reduce((a,x)=>a+(+x[1]||0),0);return '<h3 style="font-size:15px;margin:12px 0 6px">'+esc(r)+' <span class="'+(t===100?'pos':'neg')+'" style="font-size:13px">total bobot '+t+'%'+(t===100?'':' (harus 100)')+'</span></h3><div class="tbl"><table><tbody>'+
-   L.map((x,i)=>'<tr><td><input data-i="'+r+'|'+i+'|0" value="'+esc(x[0])+'"></td><td style="width:90px"><input type="number" data-i="'+r+'|'+i+'|1" value="'+x[1]+'"></td></tr>').join('')+'</tbody></table></div>'}).join('')}
+  $('sInd').innerHTML=Object.entries(s.ind).map(([r,L])=>{const t=L.reduce((a,x)=>a+(+x[1]||0),0),R=esc(r),used=s.ppl.some(p=>p.r===r);return '<h3 style="font-size:15px;margin:16px 0 6px">'+R+' <span class="'+(t===100?'pos':'neg')+'" style="font-size:13px">total bobot '+t+'%'+(t===100?'':' (harus 100)')+'</span></h3><div class="tbl"><table><tbody>'+
+   L.map((x,i)=>'<tr><td><input data-i="'+R+'|'+i+'|0" value="'+esc(x[0])+'"></td><td style="width:90px"><input type="number" data-i="'+R+'|'+i+'|1" value="'+x[1]+'"></td><td style="width:80px"><button class="b x" type="button" data-di="'+R+'|'+i+'" style="padding:4px 9px">Hapus</button></td></tr>').join('')+
+   '</tbody></table></div><div class="row" style="margin-top:6px"><button class="b" type="button" data-ai="'+R+'">Tambah indikator</button>'+(used?'':'<button class="b x" type="button" data-dr="'+R+'">Hapus peran</button>')+'</div>'}).join('')+
+   '<div class="row" style="margin-top:18px"><button class="b p" type="button" data-ar="1">Tambah peran baru</button></div>'}
+$('atur').addEventListener('click',ev=>{const d=ev.target.dataset||{},s=S(),nama=t=>(prompt(t)||'').trim().replace(/\|/g,'/');let ch=false;
+  if(d.ai){const nm=nama('Nama indikator baru untuk '+d.ai+':');if(nm){if(s.ind[d.ai].some(x=>x[0]===nm))return toast('Indikator itu sudah ada');s.ind[d.ai].push([nm,0]);ch=true;toast('Indikator ditambah, atur bobotnya sampai total 100%')}}
+  else if(d.di){const[r,i]=d.di.split('|'),x=s.ind[r][i],n=D.log.filter(e=>e.ind===x[0]&&role(e.nama)===r).length;
+    if(confirm('Hapus indikator "'+x[0]+'"?'+(n?'\n'+n+' catatan di indikator ini tidak dihitung lagi (catatannya tetap tersimpan).':''))){s.ind[r].splice(i,1);ch=true}}
+  else if(d.ar){const nm=nama('Nama peran baru (misalnya Admin Retur):');if(nm){if(s.ind[nm])return toast('Peran itu sudah ada');s.ind[nm]=[['Disiplin & koordinasi',100]];ch=true;toast('Peran ditambah. Tambah indikatornya, lalu pilih peran ini di tabel Tim')}}
+  else if(d.dr){if(confirm('Hapus peran "'+d.dr+'" beserta semua indikatornya?')){delete s.ind[d.dr];ch=true}}
+  if(ch){op({t:'set'});save();renderAll()}});
 $('atur').addEventListener('change',ev=>{const t=ev.target,d=t.dataset,s=S(),num=v=>t.type==='number'?+v:v;
   if(d.g)s[d.g]=num(t.value);
   else if(d.m){const[a,b]=d.m.split('|');s[a][b]=+t.value}
@@ -237,7 +246,7 @@ $('fTgl').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 renderAll();
 
 // ---------- SINKRON KE GOOGLE SHEETS (username + PIN) ----------
-const API_URL = '';   // <- tempel URL Web App Apps Script di sini supaya tim tidak perlu mengisinya saat Masuk
+const API_URL = 'https://script.google.com/macros/s/AKfycbxo9SjUo6UcuKRdIFmUGdvYDn6Eyg6xrsM1-eO_ZWu4vXvK5kTdYnXSP6US-fJFHt_-rg/exec';   // <- tempel URL Web App Apps Script di sini supaya tim tidak perlu mengisinya saat Masuk
 let SES = null, Q = [];
 try { SES = JSON.parse(localStorage.getItem('kpi-g21-ses')); Q = JSON.parse(localStorage.getItem('kpi-g21-q')) || []; } catch(e){}
 const saveQ = () => { try { localStorage.setItem('kpi-g21-q', JSON.stringify(Q)); } catch(e){} };

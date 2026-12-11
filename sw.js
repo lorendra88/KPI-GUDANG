@@ -1,6 +1,6 @@
 // Service worker KPI G21: aplikasi bisa dibuka tanpa internet setelah pertama kali dimuat.
 // Kalau ganti isi file ini, naikkan nomor versi (v1 -> v2) supaya cache lama dibuang.
-const CACHE = 'kpi-g21-v1';
+const CACHE = 'kpi-g21-v3';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 
