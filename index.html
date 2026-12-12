@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KPI Admin Gudang 21</title>
+<title>KPI Gudang</title>
 <meta name="theme-color" content="#1d3341">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -55,13 +55,13 @@ td input{width:100%;padding:5px 6px}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:6px;font-weight:600}
 .toast[hidden]{display:none}
 .ov{position:fixed;inset:0;z-index:40;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:16px}.ov[hidden],#lUrlW[hidden]{display:none}.adm-off .adm{display:none!important}
-header button[hidden],#iosTip[hidden]{display:none}
+header select[hidden],header button[hidden],#iosTip[hidden]{display:none}
 .only-err[hidden]{display:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><h1>KPI Admin Gudang 21</h1><small id="per"></small><button class="b p" id="inst" type="button" hidden>Install aplikasi</button><span id="sync" class="mut" style="font-size:13px"></span><button class="b" id="logout" type="button" hidden>Keluar</button></header>
+<header><h1 id="ttl">KPI Gudang</h1><select id="gSel" hidden aria-label="Pilih gudang" style="font-weight:600"></select><small id="per"></small><button class="b p" id="inst" type="button" hidden>Install aplikasi</button><span id="sync" class="mut" style="font-size:13px"></span><button class="b" id="logout" type="button" hidden>Keluar</button></header>
 <div class="box" id="iosTip" hidden style="padding:10px 14px">Untuk install di iPhone/iPad: buka di Safari, ketuk tombol Share (kotak dengan panah), lalu pilih <b>Add to Home Screen</b>. <button class="b" type="button" id="iosX" style="padding:2px 9px;margin-left:6px">Tutup</button></div>
 <nav id="tabs">
   <button data-t="catat" class="on">Catat</button><button data-t="nilai">Penilaian</button><button data-t="tren">Tren mingguan</button><button data-t="atur">Pengaturan</button>
@@ -105,7 +105,7 @@ header button[hidden],#iosTip[hidden]{display:none}
 </section>
 </div>
 <div id="login" class="ov" hidden><form class="box" id="lf" style="max-width:340px;width:100%">
-<h2 style="font-size:20px">Masuk</h2><p class="mut" style="margin:0 0 12px">KPI Admin Gudang 21</p>
+<h2 style="font-size:20px">Masuk</h2><p class="mut" style="margin:0 0 12px">KPI Gudang</p>
 <label id="lUrlW" style="margin-bottom:8px">Alamat server (URL Apps Script)<input id="lUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
 <label>Username<input id="lUser" autocomplete="username" autocapitalize="none" required></label>
 <label style="margin-top:8px">PIN<input id="lPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
@@ -115,6 +115,8 @@ header button[hidden],#iosTip[hidden]{display:none}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script>
 const KEY='kpi-g21-v1';
+let G='';try{G=localStorage.getItem('kpi-g')||''}catch(e){}
+const ck=()=>G?KEY+'|'+G:KEY;
 const DEF={set:{mulai:'2026-10-01',selesai:'2026-10-31',faktor:10,apres:2,spv:'Deci',spvMinus:10,bSB:95,bB:80,bPP:75,bobotAwas:30,resi:80000,
   fb:{'Sangat baik':100,'Baik':90,'Perlu perbaikan':75,'Kurang':50},tkt:{Ringan:1,Sedang:2,Berat:3},sbr:{'Kesalahan sendiri':1,'Campuran':0.5,'Pihak lain/sistem':0},
   ppl:[{n:'Andre',r:'Admin Kirim',b:25},{n:'Mita',r:'Admin Stuck',b:25},{n:'Deci',r:'Supervisor',b:50}],
@@ -122,10 +124,10 @@ const DEF={set:{mulai:'2026-10-01',selesai:'2026-10-31',faktor:10,apres:2,spv:'D
    'Admin Stuck':[['Akurasi proses stuck paket',30],['Ketepatan print & persiapan resi',25],['Info barang kosong & permintaan live/sampel',20],['Laporan packing bulanan',15],['Disiplin & koordinasi',10]],
    'Supervisor':[['Pengawasan & pembagian kerja admin',25],['Penyelesaian masalah & eskalasi',25],['Koordinasi ke manajemen, CS & ekspedisi',20],['Pembinaan & kedisiplinan tim',20],['Inisiatif perbaikan proses',10]]}},
  log:[{id:'a1',tgl:'2026-10-10',nama:'Andre',jenis:'Kesalahan',ind:'Ketepatan resi data kirim ekspedisi (catatan log book sekurity)',urai:'Perbedaan catatan print out resi dengan sekurity',tkt:'Sedang',sbr:'Campuran',lolos:'Tidak',cat:''}]};
-let D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!D||!D.set)D=JSON.parse(JSON.stringify(DEF));
+let D;try{D=JSON.parse(localStorage.getItem(ck()))}catch(e){}if(!D||!D.set)D=JSON.parse(JSON.stringify(DEF));
 const S=()=>D.set,$=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Gagal menyimpan, segera backup data')}};
+const save=()=>{try{localStorage.setItem(ck(),JSON.stringify(D))}catch(e){toast('Gagal menyimpan, segera backup data')}};
 const fmtD=d=>d?d.split('-').reverse().join('-'):'';
 const n1=x=>(Math.round(x*10)/10).toFixed(1).replace('.',',');
 const rp=x=>'Rp'+Math.round(x).toLocaleString('id-ID');
@@ -236,41 +238,79 @@ $('xls').onclick=()=>{if(typeof XLSX==='undefined')return toast('Library Excel b
   P.push([],['Nama','Peran','Total kesalahan','Nilai indikator','Skor pengawasan','Nilai dipakai','Predikat','Bonus penuh (Rp)','Faktor bonus','Bonus setelah KPI (Rp)']);
   R.forEach(o=>P.push([o.p.n,o.p.r,o.err,o.nilai,o.awas??'',o.pakai,o.pred,o.full,(s.fb[o.pred]||0)/100,o.bonus]));add('Penilaian',P);
   const hd=['Nama'].concat(W.map(w=>'Minggu '+w.i),'Total');add('Tren Mingguan',[['Jumlah kesalahan per minggu'],hd].concat(T.map(t=>[t.n].concat(t.c,t.c.reduce((a,b)=>a+b,0))),[[],['Total poin per minggu'],hd],T.map(t=>[t.n].concat(t.pt,t.pt.reduce((a,b)=>a+b,0)))));
-  XLSX.writeFile(wb,'KPI_Admin_G21_'+s.mulai.slice(0,7)+'.xlsx');toast('Excel dibuat')};
+  XLSX.writeFile(wb,'KPI_'+(G||'Gudang').replace(/\s+/g,'_')+'_'+s.mulai.slice(0,7)+'.xlsx');toast('Excel dibuat')};
 
 // ---------- UMUM ----------
 $('tabs').onclick=ev=>{const t=ev.target.dataset.t;if(!t)return;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==t)};
 function renderAll(keepAtur){const n=$('fNama').value,i=$('fInd').value;fillForm();if([...$('fNama').options].some(o=>o.value===n)){$('fNama').value=n;fillInd();$('fInd').value=i||$('fInd').value}
-  $('per').textContent='Periode '+fmtD(S().mulai)+' s/d '+fmtD(S().selesai);renderLog();renderNilai();renderTren();if(!keepAtur||!$('atur').contains(document.activeElement))renderAtur();formState()}
+  $('ttl').textContent='KPI '+(G||'Gudang');$('per').textContent='Periode '+fmtD(S().mulai)+' s/d '+fmtD(S().selesai);renderLog();renderNilai();renderTren();if(!keepAtur||!$('atur').contains(document.activeElement))renderAtur();formState()}
 $('fTgl').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 renderAll();
 
-// ---------- SINKRON KE GOOGLE SHEETS (username + PIN) ----------
+// ---------- SINKRON KE GOOGLE SHEETS (username + PIN, per gudang) ----------
 const API_URL = 'https://script.google.com/macros/s/AKfycbxo9SjUo6UcuKRdIFmUGdvYDn6Eyg6xrsM1-eO_ZWu4vXvK5kTdYnXSP6US-fJFHt_-rg/exec';   // <- tempel URL Web App Apps Script di sini supaya tim tidak perlu mengisinya saat Masuk
-let SES = null, Q = [];
+let SES = null, Q = [], GL = [];
 try { SES = JSON.parse(localStorage.getItem('kpi-g21-ses')); Q = JSON.parse(localStorage.getItem('kpi-g21-q')) || []; } catch(e){}
 const saveQ = () => { try { localStorage.setItem('kpi-g21-q', JSON.stringify(Q)); } catch(e){} };
+const clone = x => JSON.parse(JSON.stringify(x));
+const tpl = () => Object.assign(clone(DEF.set), { ppl: [], spv: '' });          // pengaturan awal untuk gudang baru
+Q.forEach(o => { o.g = o.g || G || 'Gudang 21'; o.k = o.k || Math.random(); if (o.t === 'set' && !o.set) o.set = clone(D.set); });
 let syncT = null, syncing = false, again = false, lastOk = null;
-function op(o){ Q.push(o); saveQ(); showSync(); clearTimeout(syncT); syncT = setTimeout(sync, 400); }
+function op(o){
+  o.g = G; o.k = Math.random();
+  if (o.t === 'set'){ o.set = clone(D.set); Q = Q.filter(x => !(x.t === 'set' && x.g === G)); }
+  else if (o.t === 'up') o.e = clone(o.e);
+  Q.push(o); saveQ(); showSync(); clearTimeout(syncT); syncT = setTimeout(sync, 400);
+}
 function showSync(m){ $('sync').textContent = m || (Q.length ? Q.length + ' perubahan belum terkirim' : lastOk ? 'Tersinkron ' + lastOk.toTimeString().slice(0,5) : ''); }
-function setRole(){ document.body.classList.toggle('adm-off', !!SES && SES.role !== 'admin'); }
+function setRole(){ document.body.classList.toggle('adm-off', !!SES && SES.role === 'user'); }
+function fillG(){
+  const adm = SES && SES.role === 'admin', el = $('gSel');
+  el.innerHTML = GL.map(g => '<option' + (g === G ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + (adm ? '<option value="__new">+ Tambah gudang…</option>' : '');
+  el.hidden = GL.length < 2 && !adm;
+}
+function switchG(g, isNew){
+  if (g === G) return;
+  save(); G = g; try { localStorage.setItem('kpi-g', G); } catch(e){}
+  let c = null; try { c = JSON.parse(localStorage.getItem(ck())); } catch(e){}
+  D = c && c.set ? c : { set: tpl(), log: [] };
+  if (isNew){ GL.push(g); op({ t: 'set' }); }
+  resetForm(); fillG(); renderAll(); sync();
+}
+$('gSel').onchange = () => {
+  const v = $('gSel').value;
+  if (v !== '__new') return switchG(v);
+  $('gSel').value = G;
+  const nm = (prompt('Nama gudang baru (misalnya Gudang TM):') || '').trim();
+  if (!nm) return;
+  const ada = GL.find(x => x.toLowerCase() === nm.toLowerCase());
+  ada ? switchG(ada) : switchG(nm, true);
+};
 async function api(body, ses){
   const r = await fetch(ses.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ user: ses.user, pin: ses.pin }, body)) });
   return r.json();
 }
 function applyLocal(ops){ ops.forEach(o => { if (o.t === 'up'){ const i = D.log.findIndex(x => x.id === o.e.id); if (i >= 0) D.log[i] = o.e; else D.log.push(o.e); } else if (o.t === 'del') D.log = D.log.filter(x => x.id !== o.id); }); }
+function applyRes(r){
+  SES.role = r.role; GL = r.gudangs || [];
+  const changed = r.gudang !== G;
+  if (changed){ save(); G = r.gudang; try { localStorage.setItem('kpi-g', G); } catch(e){} }
+  const pend = Q.some(o => o.t === 'set' && o.g === G);
+  if (r.set && (!pend || changed)) D.set = r.set; else if (!r.set && changed) D.set = tpl();
+  D.log = r.log; applyLocal(Q.filter(o => o.g === G));
+  setRole(); fillG(); save(); renderAll(true); lastOk = new Date(); showSync();
+  if (!r.set && r.role !== 'user' && !pend) op({ t: 'set' });
+}
 async function sync(){
   if (!SES) return; if (syncing){ again = true; return; }
   syncing = true; showSync('Menyinkronkan…');
-  const sent = Q.slice(), ops = sent.filter(o => o.t !== 'set').map(o => o.t === 'up' ? { t: 'up', e: D.log.find(x => x.id === o.e.id) || o.e } : o);
-  if (sent.some(o => o.t === 'set')) ops.push({ t: 'set', set: D.set });
+  const sent = Q.slice(), reqG = G;
   try {
-    const r = await api({ action: 'sync', ops }, SES);
+    const r = await api({ gudang: G, ops: sent.map(o => { const x = Object.assign({}, o); delete x.k; return x; }) }, SES);
     if (!r.ok){ if (r.auth){ showLogin(); $('lErr').textContent = r.err + ' (perubahan yang belum terkirim tetap disimpan)'; } else showSync('Gagal: ' + r.err); return; }
-    Q = Q.slice(sent.length); saveQ();
-    if (r.set && !Q.some(o => o.t === 'set')) D.set = r.set;
-    D.log = r.log; applyLocal(Q);
-    SES.role = r.role; setRole(); save(); renderAll(true); lastOk = new Date(); showSync();
+    const ks = new Set(sent.map(o => o.k)); Q = Q.filter(o => !ks.has(o.k)); saveQ();
+    if (G !== reqG){ again = true; return; }          // gudang diganti saat menunggu: ambil ulang
+    applyRes(r);
   } catch(e){ showSync(Q.length ? 'Offline, ' + Q.length + ' perubahan menunggu' : 'Offline'); }
   finally { syncing = false; if (again){ again = false; sync(); } }
 }
@@ -281,22 +321,20 @@ $('lf').onsubmit = async e => {
   if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(ses.url)){ $('lErr').textContent = 'Alamat server belum benar'; return; }
   const btn = $('lf').querySelector('button'); btn.disabled = true; $('lErr').textContent = '';
   try {
-    const r = await api({ action: 'sync', ops: [] }, ses);
+    const r = await api({ gudang: G, ops: [] }, ses);
     if (!r.ok){ $('lErr').textContent = r.err; return; }
-    const sameUser = SES && SES.user.toLowerCase() === ses.user.toLowerCase();
-    if (!sameUser){ Q = []; saveQ(); }
+    if (!(SES && SES.user && SES.user.toLowerCase() === ses.user.toLowerCase())){ Q = []; saveQ(); }
     SES = Object.assign(ses, { role: r.role }); localStorage.setItem('kpi-g21-ses', JSON.stringify(SES));
-    if (r.role === 'admin'){ if (!r.set) op({ t: 'set' }); if (!r.log.length && D.log.length) D.log.forEach(x => op({ t: 'up', e: x })); }   // data lama di perangkat ini dipindah ke server sekali saja
-    if (!Q.length){ D.log = r.log; if (r.set) D.set = r.set; save(); renderAll(); }
-    $('lPin').value = ''; $('login').hidden = true; $('logout').hidden = false; setRole(); lastOk = new Date(); showSync(); if (Q.length) sync();
+    $('lPin').value = ''; $('login').hidden = true; $('logout').hidden = false;
+    applyRes(r); if (Q.length) sync();
   } catch(x){ $('lErr').textContent = 'Server tidak bisa dihubungi. Cek internet dan alamat server.'; }
   finally { btn.disabled = false; }
 };
 $('logout').onclick = () => {
   if (Q.length && !confirm(Q.length + ' perubahan belum terkirim ke server dan akan hilang. Tetap keluar?')) return;
   if (!Q.length && !confirm('Keluar dari aplikasi?')) return;
-  const url = SES && SES.url; SES = { url, user: '' }; Q = []; saveQ(); localStorage.removeItem('kpi-g21-ses');
-  D = JSON.parse(JSON.stringify(DEF)); D.log = []; save(); renderAll(); showLogin(); SES = null; setRole(); showSync('');
+  const url = SES && SES.url; SES = { url, user: '' }; Q = []; GL = []; saveQ(); localStorage.removeItem('kpi-g21-ses');
+  D = { set: tpl(), log: [] }; renderAll(); showLogin(); SES = null; setRole(); fillG(); showSync('');
 };
 if (SES && SES.pin){ $('logout').hidden = false; setRole(); sync(); } else showLogin();
 setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 30000);

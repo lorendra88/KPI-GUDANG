@@ -1,6 +1,6 @@
 {
-  "name": "KPI Admin Gudang 21",
-  "short_name": "KPI G21",
+  "name": "KPI Gudang",
+  "short_name": "KPI Gudang",
   "description": "Catat kesalahan, pekerjaan, dan apresiasi admin; hitung nilai KPI, tren mingguan, dan simulasi bonus.",
   "id": "./",
   "start_url": "./",

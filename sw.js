@@ -1,6 +1,6 @@
-// Service worker KPI G21: aplikasi bisa dibuka tanpa internet setelah pertama kali dimuat.
-// Kalau ganti isi file ini, naikkan nomor versi (v1 -> v2) supaya cache lama dibuang.
-const CACHE = 'kpi-g21-v3';
+// Service worker KPI Gudang: aplikasi bisa dibuka tanpa internet setelah pertama kali dimuat.
+// Kalau ganti isi file ini, naikkan nomor versi (v4 -> v5) supaya cache lama dibuang.
+const CACHE = 'kpi-gudang-v4';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 
@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const ok = url.origin === location.origin || req.url === LIB || /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
-  if (!ok) return;
+  if (!ok) return;                     // server Google Apps Script tidak pernah di-cache
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     // Halaman utama: ambil versi terbaru dulu (update GitHub langsung kepakai), pakai cache kalau offline
