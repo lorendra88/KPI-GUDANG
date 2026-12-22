@@ -248,7 +248,7 @@ $('fTgl').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOStr
 renderAll();
 
 // ---------- SINKRON KE GOOGLE SHEETS (username + PIN, per gudang) ----------
-const API_URL = 'https://script.google.com/macros/s/AKfycbzPr8obZeegVVmzj83M5jhBd5jmjS8cyVyOz0AkPjLcwQrDZa9MtoXJZmH6f5mzj2fX/exec';   // <- tempel URL Web App Apps Script di sini supaya tim tidak perlu mengisinya saat Masuk
+const API_URL = 'https://script.google.com/macros/s/AKfycbxo9SjUo6UcuKRdIFmUGdvYDn6Eyg6xrsM1-eO_ZWu4vXvK5kTdYnXSP6US-fJFHt_-rg/exec';   // <- tempel URL Web App Apps Script di sini supaya tim tidak perlu mengisinya saat Masuk
 let SES = null, Q = [], GL = [];
 try { SES = JSON.parse(localStorage.getItem('kpi-g21-ses')); Q = JSON.parse(localStorage.getItem('kpi-g21-q')) || []; } catch(e){}
 const saveQ = () => { try { localStorage.setItem('kpi-g21-q', JSON.stringify(Q)); } catch(e){} };
