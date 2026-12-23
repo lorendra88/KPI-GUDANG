@@ -1,6 +1,6 @@
 // Service worker KPI Gudang: aplikasi bisa dibuka tanpa internet setelah pertama kali dimuat.
 // Kalau ganti isi file ini, naikkan nomor versi (v4 -> v5) supaya cache lama dibuang.
-const CACHE = 'kpi-gudang-v4';
+const CACHE = 'kpi-gudang-v5';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 
