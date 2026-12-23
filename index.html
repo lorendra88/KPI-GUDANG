@@ -103,7 +103,7 @@ header select[hidden],header button[hidden],#iosTip[hidden]{display:none}
 <div class="tbl"><table><thead><tr><th>Username</th><th class="l">Peran</th><th class="l">Gudang / departemen</th><th></th></tr></thead><tbody id="akunT"></tbody></table></div><datalist id="gl"></datalist>
 <div class="row"><button class="b" id="addAkun" type="button">Tambah akun</button></div></div>
   <div class="box"><h2 style="font-size:17px;margin-bottom:10px">Data</h2>
-    <div class="row"><button class="b p" id="xls" type="button">Export Excel</button><button class="b" id="bak" type="button">Backup data (.json)</button>
+    <div class="row"><button class="b p" id="xls" type="button">Export Excel</button><button class="b" id="bak" type="button">Backup data (.json)</button><button class="b adm" id="seedBtn" type="button">Muat tim &amp; indikator bawaan</button>
     <label class="b adm2" style="flex-direction:row;cursor:pointer;color:var(--ink)">Pulihkan backup<input type="file" id="res" accept=".json" hidden></label>
     <button class="b x adm2" id="clr" type="button">Hapus semua catatan…</button></div>
     <p class="mut" style="margin:10px 0 0">Data tersimpan di browser perangkat ini. Rutin backup atau export Excel supaya aman.</p></div>
@@ -130,6 +130,14 @@ const DEF={set:{mulai:'2026-10-01',selesai:'2026-10-31',faktor:10,apres:2,spv:'D
    'Admin Stuck':[['Akurasi proses stuck paket',30],['Ketepatan print & persiapan resi',25],['Info barang kosong & permintaan live/sampel',20],['Laporan packing bulanan',15],['Disiplin & koordinasi',10]],
    'Supervisor':[['Pengawasan & pembagian kerja admin',25],['Penyelesaian masalah & eskalasi',25],['Koordinasi ke manajemen, CS & ekspedisi',20],['Pembinaan & kedisiplinan tim',20],['Inisiatif perbaikan proses',10]]}},
  log:[{id:'a1',tgl:'2026-10-10',nama:'Andre',jenis:'Kesalahan',ind:'Ketepatan resi data kirim ekspedisi (catatan log book sekurity)',urai:'Perbedaan catatan print out resi dengan sekurity',tkt:'Sedang',sbr:'Campuran',lolos:'Tidak',cat:''}]};
+// Pengaturan bawaan dari file Excel masing-masing gudang (tetap bisa diubah di menu Pengaturan)
+const SEED={'gudang 21':DEF.set};
+SEED['gudang tm']=Object.assign(JSON.parse(JSON.stringify(DEF.set)),{mulai:'2026-10-10',selesai:'2026-10-31',spv:'Amel',bSB:95,bB:90,bPP:80,resi:0,
+  ppl:[{n:'Mei',r:'Paket',b:0},{n:'Putri',r:'PO',b:0},{n:'Tiara',r:'Barang Keluar',b:0}],
+  ind:{'Paket':[['Akurasi data kerja & rincian paket',30],['Akurasi stok & input sistem (BP, CG)',25],['Ketepatan waktu laporan & file',20],['Koordinasi & pengaturan staf paket',15],['Disiplin & inisiatif',10]],
+   'PO':[['Akurasi input PO ke Shangma',30],['Akurasi barang masuk & sampel',25],['Ketepatan laporan PO & barang masuk',20],['Kelengkapan dokumen (dus/cont, by sea)',15],['Komunikasi & disiplin',10]],
+   'Barang Keluar':[['Akurasi pengiriman (cek 1-1, koli)',30],['Akurasi update inventaris',25],['Ketepatan waktu proses & laporan',20],['Penanganan selisih SJ',15],['Koordinasi & disiplin',10]]}});
+const initSet=g=>{const k=String(g||'').trim().toLowerCase();return SEED[k]?JSON.parse(JSON.stringify(SEED[k])):tpl()};
 let D;try{D=JSON.parse(localStorage.getItem(ck()))}catch(e){}if(!D||!D.set)D=JSON.parse(JSON.stringify(DEF));
 const S=()=>D.set,$=id=>document.getElementById(id);
 const own=e=>!SES||SES.role!=='user'||!e.oleh||String(e.oleh).toLowerCase()===String(SES.user).toLowerCase();
@@ -193,6 +201,7 @@ function renderNilai(){const R=calc(),s=S();let h='';
    (o.gab!=null?'<p class="mut" style="margin:0 0 8px">Nilai indikator '+n1(o.nilai)+' digabung skor pengawasan '+n1(o.awas)+' ('+o.lolos+' kasus tim lolos pengawasan, bobot '+s.bobotAwas+'%).</p>':'')+
    '<div class="tbl"><table><thead><tr><th>Indikator</th><th>Bobot</th><th>Salah</th><th>Kerja</th><th>Poin</th><th>Skor</th><th>Tertimbang</th></tr></thead><tbody>'+
    o.rows.map(r=>'<tr><td>'+esc(r.nm)+'</td><td>'+r.bb+'%</td><td>'+r.err+'</td><td>'+r.job+'</td><td class="'+(r.pt<0?'neg':r.pt>0?'pos':'')+'">'+n1(r.pt)+'</td><td>'+n1(r.sk)+'</td><td>'+n1(r.w)+'</td></tr>').join('')+'</tbody></table></div></div>'});
+  if(s.spv&&!s.ppl.some(p=>p.n===s.spv)){const lo=D.log.filter(e=>inPer(e)&&e.jenis==='Kesalahan'&&e.lolos==='Ya'&&e.nama!==s.spv).length;h+='<div class="box"><h3>'+esc(s.spv)+' <span class="mut" style="font-weight:500;font-size:14px">Leader</span></h3><p style="margin:6px 0 0">Skor pengawasan <b>'+n1(clamp(100-lo*s.spvMinus))+'</b> <span class="mut">('+lo+' kasus lolos pengawasan, −'+s.spvMinus+' per kasus)</span></p></div>'}
   if((!SES||SES.role!=='user')&&+s.resi>0)h+='<div class="box"><h2 style="font-size:17px;margin-bottom:8px">Simulasi bonus</h2><div class="tbl"><table><thead><tr><th>Nama</th><th>Nilai</th><th class="l">Predikat</th><th>Bonus penuh</th><th>Faktor</th><th>Setelah KPI</th><th>Selisih</th></tr></thead><tbody>'+
    R.map(o=>'<tr><td>'+esc(o.p.n)+'</td><td>'+n1(o.pakai)+'</td><td class="l">'+o.pred+'</td><td>'+rp(o.full)+'</td><td>'+(s.fb[o.pred]||0)+'%</td><td><b>'+rp(o.bonus)+'</b></td><td class="neg">'+(o.full-o.bonus?'−'+rp(o.full-o.bonus):'–')+'</td></tr>').join('')+
    '<tr><td><b>Total</b></td><td></td><td></td><td>'+rp(R.reduce((a,o)=>a+o.full,0))+'</td><td></td><td><b>'+rp(R.reduce((a,o)=>a+o.bonus,0))+'</b></td><td></td></tr></tbody></table></div><p class="mut" style="margin:8px 0 0">Bonus penuh = bonus per resi × '+s.resi.toLocaleString('id-ID')+' resi. Ini simulasi untuk bahan diskusi, bukan keputusan.</p></div>';
@@ -211,7 +220,7 @@ const GEN=[['mulai','Periode mulai','date'],['selesai','Periode selesai','date']
  ['resi','Jumlah resi periode ini'],['bSB','Batas Sangat baik (≥)'],['bB','Batas Baik (≥)'],['bPP','Batas Perlu perbaikan (≥)']];
 function renderAtur(){const s=S();
   $('sGen').innerHTML=GEN.map(([k,l,t])=>'<label>'+l+'<input data-g="'+k+'" type="'+(t||'number')+'" step="any" value="'+esc(s[k])+'"></label>').join('')+
-   '<label>Supervisor<select data-g="spv">'+s.ppl.map(p=>'<option'+(p.n===s.spv?' selected':'')+'>'+esc(p.n)+'</option>').join('')+'</select></label>'+
+   '<label>Leader / supervisor<select data-g="spv"><option value="">(tidak ada)</option>'+[...new Set(s.ppl.map(p=>p.n).concat(s.spv?[s.spv]:[]))].map(n=>'<option'+(n===s.spv?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
    Object.keys(s.tkt).map(k=>'<label>Poin tingkat '+k+'<input type="number" step="any" data-m="tkt|'+k+'" value="'+s.tkt[k]+'"></label>').join('')+
    Object.keys(s.sbr).map(k=>'<label>Bobot sumber: '+k+'<input type="number" step="any" data-m="sbr|'+k+'" value="'+s.sbr[k]+'"></label>').join('')+
    Object.keys(s.fb).map(k=>'<label>Faktor bonus '+k+' (%)<input type="number" step="any" data-m="fb|'+k+'" value="'+s.fb[k]+'"></label>').join('');
@@ -247,6 +256,9 @@ $('xls').onclick=()=>{if(typeof XLSX==='undefined')return toast('Library Excel b
   const hd=['Nama'].concat(W.map(w=>'Minggu '+w.i),'Total');add('Tren Mingguan',[['Jumlah kesalahan per minggu'],hd].concat(T.map(t=>[t.n].concat(t.c,t.c.reduce((a,b)=>a+b,0))),[[],['Total poin per minggu'],hd],T.map(t=>[t.n].concat(t.pt,t.pt.reduce((a,b)=>a+b,0)))));
   XLSX.writeFile(wb,'KPI_'+(G||'Gudang').replace(/\s+/g,'_')+'_'+s.mulai.slice(0,7)+'.xlsx');toast('Excel dibuat')};
 
+$('seedBtn').onclick=()=>{const k=String(G||'').trim().toLowerCase();if(!SEED[k])return toast('Tidak ada pengaturan bawaan untuk '+G);
+  if(!confirm('Ganti pengaturan "'+G+'" (periode, tim, indikator, aturan nilai) dengan bawaan dari file Excel? Catatan tidak terhapus.'))return;D.set=initSet(G);op({t:'set'});save();renderAll();toast('Pengaturan bawaan dimuat')};
+
 // ---------- UMUM ----------
 $('tabs').onclick=ev=>{const t=ev.target.dataset.t;if(!t)return;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==t);if(t==='ring')loadRing();if(t==='atur')loadAkun()};
 function renderAll(keepAtur){const n=$('fNama').value,i=$('fInd').value;fillForm();if([...$('fNama').options].some(o=>o.value===n)){$('fNama').value=n;fillInd();$('fInd').value=i||$('fInd').value}
@@ -279,7 +291,7 @@ function switchG(g, isNew){
   if (g === G) return;
   save(); G = g; try { localStorage.setItem('kpi-g', G); } catch(e){}
   let c = null; try { c = JSON.parse(localStorage.getItem(ck())); } catch(e){}
-  D = c && c.set ? c : { set: tpl(), log: [] };
+  D = c && c.set ? c : { set: initSet(g), log: [] };
   if (isNew){ GL.push(g); op({ t: 'set' }); }
   resetForm(); fillG(); renderAll(); sync();
 }
@@ -302,7 +314,7 @@ function applyRes(r){
   const changed = r.gudang !== G;
   if (changed){ save(); G = r.gudang; try { localStorage.setItem('kpi-g', G); } catch(e){} }
   const pend = Q.some(o => o.t === 'set' && o.g === G);
-  if (r.set && (!pend || changed)) D.set = r.set; else if (!r.set && changed) D.set = G === 'Gudang 21' ? clone(DEF.set) : tpl();     // gudang pertama pada server baru: isi tim contoh (Andre, Mita, Deci)
+  if (r.set && (!pend || changed)) D.set = r.set; else if (!r.set && changed) D.set = initSet(G);     // gudang pertama pada server baru: isi tim contoh (Andre, Mita, Deci)
   D.log = r.log; applyLocal(Q.filter(o => o.g === G));
   setRole(); fillG(); save(); renderAll(true); lastOk = new Date(); showSync();
   if (!r.set && r.role !== 'user' && !pend) op({ t: 'set' });
