@@ -57,6 +57,7 @@ td input{width:100%;padding:5px 6px}
 .ov{position:fixed;inset:0;z-index:40;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:16px}.ov[hidden],#lUrlW[hidden]{display:none}.adm-off .adm{display:none!important}
 header select[hidden],header button[hidden],#iosTip[hidden]{display:none}
 .only-err[hidden]{display:none}
+.adm2-off .adm2{display:none!important}nav button[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -64,7 +65,7 @@ header select[hidden],header button[hidden],#iosTip[hidden]{display:none}
 <header><h1 id="ttl">KPI Gudang</h1><select id="gSel" hidden aria-label="Pilih gudang" style="font-weight:600"></select><small id="per"></small><button class="b p" id="inst" type="button" hidden>Install aplikasi</button><span id="sync" class="mut" style="font-size:13px"></span><button class="b" id="logout" type="button" hidden>Keluar</button></header>
 <div class="box" id="iosTip" hidden style="padding:10px 14px">Untuk install di iPhone/iPad: buka di Safari, ketuk tombol Share (kotak dengan panah), lalu pilih <b>Add to Home Screen</b>. <button class="b" type="button" id="iosX" style="padding:2px 9px;margin-left:6px">Tutup</button></div>
 <nav id="tabs">
-  <button data-t="catat" class="on">Catat</button><button data-t="nilai">Penilaian</button><button data-t="tren">Tren mingguan</button><button data-t="atur">Pengaturan</button>
+  <button data-t="catat" class="on">Catat</button><button data-t="nilai">Penilaian</button><button data-t="tren">Tren mingguan</button><button data-t="ring" id="tRing" hidden>Ringkasan</button><button data-t="atur">Pengaturan</button>
 </nav>
 
 <section id="catat">
@@ -91,16 +92,20 @@ header select[hidden],header button[hidden],#iosTip[hidden]{display:none}
 
 <section id="nilai" hidden><div id="nilaiBox"></div></section>
 <section id="tren" hidden><div id="trenBox"></div></section>
+<section id="ring" hidden><div id="ringBox"></div></section>
 
 <section id="atur" hidden>
   <div class="box adm"><h2 style="font-size:17px;margin-bottom:10px">Periode & aturan nilai</h2><div class="grid" id="sGen"></div></div>
   <div class="box adm"><h2 style="font-size:17px;margin-bottom:10px">Tim</h2><div class="tbl"><table><thead><tr><th>Nama</th><th class="l">Peran</th><th>Bonus per resi (Rp)</th><th></th></tr></thead><tbody id="sPpl"></tbody></table></div>
     <div class="row"><button class="b" id="addP" type="button">Tambah orang</button></div></div>
   <div class="box adm"><h2 style="font-size:17px;margin-bottom:10px">Indikator per peran</h2><div id="sInd"></div></div>
+  <div class="box adm2"><h2 style="font-size:17px;margin-bottom:6px">Akun pengguna</h2><p class="mut" style="margin:0 0 10px"><b>Admin</b>: semua gudang/departemen, semua pengaturan, kelola akun. <b>Supervisor</b>: catat dan atur (tim, indikator, periode) di gudangnya saja. <b>User</b>: catat dan lihat nilai di gudangnya; ubah/hapus hanya catatannya sendiri. Kolom gudang: nama dipisah koma, atau <i>semua</i>.</p>
+<div class="tbl"><table><thead><tr><th>Username</th><th class="l">Peran</th><th class="l">Gudang / departemen</th><th></th></tr></thead><tbody id="akunT"></tbody></table></div><datalist id="gl"></datalist>
+<div class="row"><button class="b" id="addAkun" type="button">Tambah akun</button></div></div>
   <div class="box"><h2 style="font-size:17px;margin-bottom:10px">Data</h2>
     <div class="row"><button class="b p" id="xls" type="button">Export Excel</button><button class="b" id="bak" type="button">Backup data (.json)</button>
-    <label class="b adm" style="flex-direction:row;cursor:pointer;color:var(--ink)">Pulihkan backup<input type="file" id="res" accept=".json" hidden></label>
-    <button class="b x adm" id="clr" type="button">Hapus semua catatan…</button></div>
+    <label class="b adm2" style="flex-direction:row;cursor:pointer;color:var(--ink)">Pulihkan backup<input type="file" id="res" accept=".json" hidden></label>
+    <button class="b x adm2" id="clr" type="button">Hapus semua catatan…</button></div>
     <p class="mut" style="margin:10px 0 0">Data tersimpan di browser perangkat ini. Rutin backup atau export Excel supaya aman.</p></div>
 </section>
 </div>
@@ -116,6 +121,7 @@ header select[hidden],header button[hidden],#iosTip[hidden]{display:none}
 <script>
 const KEY='kpi-g21-v1';
 let G='';try{G=localStorage.getItem('kpi-g')||''}catch(e){}
+let SES=null,Q=[],GL=[];
 const ck=()=>G?KEY+'|'+G:KEY;
 const DEF={set:{mulai:'2026-10-01',selesai:'2026-10-31',faktor:10,apres:2,spv:'Deci',spvMinus:10,bSB:95,bB:80,bPP:75,bobotAwas:30,resi:80000,
   fb:{'Sangat baik':100,'Baik':90,'Perlu perbaikan':75,'Kurang':50},tkt:{Ringan:1,Sedang:2,Berat:3},sbr:{'Kesalahan sendiri':1,'Campuran':0.5,'Pihak lain/sistem':0},
@@ -126,6 +132,7 @@ const DEF={set:{mulai:'2026-10-01',selesai:'2026-10-31',faktor:10,apres:2,spv:'D
  log:[{id:'a1',tgl:'2026-10-10',nama:'Andre',jenis:'Kesalahan',ind:'Ketepatan resi data kirim ekspedisi (catatan log book sekurity)',urai:'Perbedaan catatan print out resi dengan sekurity',tkt:'Sedang',sbr:'Campuran',lolos:'Tidak',cat:''}]};
 let D;try{D=JSON.parse(localStorage.getItem(ck()))}catch(e){}if(!D||!D.set)D=JSON.parse(JSON.stringify(DEF));
 const S=()=>D.set,$=id=>document.getElementById(id);
+const own=e=>!SES||SES.role!=='user'||!e.oleh||String(e.oleh).toLowerCase()===String(SES.user).toLowerCase();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{try{localStorage.setItem(ck(),JSON.stringify(D))}catch(e){toast('Gagal menyimpan, segera backup data')}};
 const fmtD=d=>d?d.split('-').reverse().join('-'):'';
@@ -174,8 +181,8 @@ $('fCancel').onclick=resetForm;
 $('lFilter').onchange=renderLog;
 function renderLog(){const f=$('lFilter').value,L=D.log.filter(e=>inPer(e)&&(!f||e.nama===f)).sort((a,b)=>b.tgl.localeCompare(a.tgl));
   $('log').innerHTML=L.length?L.map(e=>{const p=poin(e);return '<li><div><b>'+esc(e.nama)+'</b> · '+fmtD(e.tgl)+' · '+esc(e.jenis)+(e.jenis==='Kesalahan'?' '+esc(e.tkt)+', '+esc(e.sbr)+(e.lolos==='Ya'?', lolos SPV':''):'')+
-    '<br><span class="mut">'+esc(e.ind)+'</span><br>'+esc(e.urai)+(e.cat?'<br><i class="mut">'+esc(e.cat)+'</i>':'')+'</div><div style="text-align:right"><b class="'+(p<0?'neg':p>0?'pos':'mut')+'">'+(p>0?'+':'')+n1(p)+'</b><br>'+
-    '<button class="b" data-e="'+e.id+'" style="padding:3px 9px;margin-top:4px">Ubah</button> <button class="b x" data-d="'+e.id+'" style="padding:3px 9px">Hapus</button></div></li>'}).join(''):'<li class="mut">Belum ada catatan di periode ini. Isi form di atas untuk mulai.</li>'}
+    '<br><span class="mut">'+esc(e.ind)+(e.oleh?' · dicatat '+esc(e.oleh):'')+'</span><br>'+esc(e.urai)+(e.cat?'<br><i class="mut">'+esc(e.cat)+'</i>':'')+'</div><div style="text-align:right"><b class="'+(p<0?'neg':p>0?'pos':'mut')+'">'+(p>0?'+':'')+n1(p)+'</b><br>'+
+    (own(e)?'<button class="b" data-e="'+e.id+'" style="padding:3px 9px;margin-top:4px">Ubah</button> <button class="b x" data-d="'+e.id+'" style="padding:3px 9px">Hapus</button>':'')+'</div></li>'}).join(''):'<li class="mut">Belum ada catatan di periode ini. Isi form di atas untuk mulai.</li>'}
 $('log').onclick=ev=>{const e=ev.target.dataset;if(e.d){const x=D.log.find(l=>l.id===e.d);if(confirm('Hapus catatan '+x.nama+' tanggal '+fmtD(x.tgl)+'?')){D.log=D.log.filter(l=>l.id!==e.d);op({t:'del',id:e.d});save();renderAll()}}
   if(e.e){const x=D.log.find(l=>l.id===e.e);editId=x.id;$('fTgl').value=x.tgl;$('fNama').value=x.nama;$('fJenis').value=x.jenis;fillInd();$('fInd').value=x.ind;$('fUrai').value=x.urai;
     if(x.tkt)$('fTkt').value=x.tkt;if(x.sbr)$('fSbr').value=x.sbr;if(x.lolos)$('fLolos').value=x.lolos;$('fCat').value=x.cat||'';$('fTitle').textContent='Ubah catatan';$('fSave').textContent='Simpan perubahan';$('fCancel').hidden=false;formState();scrollTo({top:0,behavior:'smooth'})}};
@@ -186,7 +193,7 @@ function renderNilai(){const R=calc(),s=S();let h='';
    (o.gab!=null?'<p class="mut" style="margin:0 0 8px">Nilai indikator '+n1(o.nilai)+' digabung skor pengawasan '+n1(o.awas)+' ('+o.lolos+' kasus tim lolos pengawasan, bobot '+s.bobotAwas+'%).</p>':'')+
    '<div class="tbl"><table><thead><tr><th>Indikator</th><th>Bobot</th><th>Salah</th><th>Kerja</th><th>Poin</th><th>Skor</th><th>Tertimbang</th></tr></thead><tbody>'+
    o.rows.map(r=>'<tr><td>'+esc(r.nm)+'</td><td>'+r.bb+'%</td><td>'+r.err+'</td><td>'+r.job+'</td><td class="'+(r.pt<0?'neg':r.pt>0?'pos':'')+'">'+n1(r.pt)+'</td><td>'+n1(r.sk)+'</td><td>'+n1(r.w)+'</td></tr>').join('')+'</tbody></table></div></div>'});
-  h+='<div class="box"><h2 style="font-size:17px;margin-bottom:8px">Simulasi bonus</h2><div class="tbl"><table><thead><tr><th>Nama</th><th>Nilai</th><th class="l">Predikat</th><th>Bonus penuh</th><th>Faktor</th><th>Setelah KPI</th><th>Selisih</th></tr></thead><tbody>'+
+  if((!SES||SES.role!=='user')&&+s.resi>0)h+='<div class="box"><h2 style="font-size:17px;margin-bottom:8px">Simulasi bonus</h2><div class="tbl"><table><thead><tr><th>Nama</th><th>Nilai</th><th class="l">Predikat</th><th>Bonus penuh</th><th>Faktor</th><th>Setelah KPI</th><th>Selisih</th></tr></thead><tbody>'+
    R.map(o=>'<tr><td>'+esc(o.p.n)+'</td><td>'+n1(o.pakai)+'</td><td class="l">'+o.pred+'</td><td>'+rp(o.full)+'</td><td>'+(s.fb[o.pred]||0)+'%</td><td><b>'+rp(o.bonus)+'</b></td><td class="neg">'+(o.full-o.bonus?'−'+rp(o.full-o.bonus):'–')+'</td></tr>').join('')+
    '<tr><td><b>Total</b></td><td></td><td></td><td>'+rp(R.reduce((a,o)=>a+o.full,0))+'</td><td></td><td><b>'+rp(R.reduce((a,o)=>a+o.bonus,0))+'</b></td><td></td></tr></tbody></table></div><p class="mut" style="margin:8px 0 0">Bonus penuh = bonus per resi × '+s.resi.toLocaleString('id-ID')+' resi. Ini simulasi untuk bahan diskusi, bukan keputusan.</p></div>';
   $('nilaiBox').innerHTML=h}
@@ -241,19 +248,18 @@ $('xls').onclick=()=>{if(typeof XLSX==='undefined')return toast('Library Excel b
   XLSX.writeFile(wb,'KPI_'+(G||'Gudang').replace(/\s+/g,'_')+'_'+s.mulai.slice(0,7)+'.xlsx');toast('Excel dibuat')};
 
 // ---------- UMUM ----------
-$('tabs').onclick=ev=>{const t=ev.target.dataset.t;if(!t)return;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==t)};
+$('tabs').onclick=ev=>{const t=ev.target.dataset.t;if(!t)return;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==t);if(t==='ring')loadRing();if(t==='atur')loadAkun()};
 function renderAll(keepAtur){const n=$('fNama').value,i=$('fInd').value;fillForm();if([...$('fNama').options].some(o=>o.value===n)){$('fNama').value=n;fillInd();$('fInd').value=i||$('fInd').value}
   $('ttl').textContent='KPI '+(G||'Gudang');$('per').textContent='Periode '+fmtD(S().mulai)+' s/d '+fmtD(S().selesai);renderLog();renderNilai();renderTren();if(!keepAtur||!$('atur').contains(document.activeElement))renderAtur();formState()}
 $('fTgl').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 renderAll();
 
 // ---------- SINKRON KE GOOGLE SHEETS (username + PIN, per gudang) ----------
-const API_URL = 'https://script.google.com/macros/s/AKfycbxo9SjUo6UcuKRdIFmUGdvYDn6Eyg6xrsM1-eO_ZWu4vXvK5kTdYnXSP6US-fJFHt_-rg/exec';   // <- tempel URL Web App Apps Script di sini supaya tim tidak perlu mengisinya saat Masuk
-let SES = null, Q = [], GL = [];
+const API_URL = '';   // <- tempel URL Web App Apps Script di sini supaya tim tidak perlu mengisinya saat Masuk
 try { SES = JSON.parse(localStorage.getItem('kpi-g21-ses')); Q = JSON.parse(localStorage.getItem('kpi-g21-q')) || []; } catch(e){}
 const saveQ = () => { try { localStorage.setItem('kpi-g21-q', JSON.stringify(Q)); } catch(e){} };
 const clone = x => JSON.parse(JSON.stringify(x));
-const tpl = () => Object.assign(clone(DEF.set), { ppl: [], spv: '' });          // pengaturan awal untuk gudang baru
+const tpl = () => Object.assign(clone(DEF.set), { ppl: [], spv: '', resi: 0 });          // pengaturan awal untuk gudang baru
 Q.forEach(o => { o.g = o.g || G || 'Gudang 21'; o.k = o.k || Math.random(); if (o.t === 'set' && !o.set) o.set = clone(D.set); });
 let syncT = null, syncing = false, again = false, lastOk = null;
 function op(o){
@@ -263,11 +269,11 @@ function op(o){
   Q.push(o); saveQ(); showSync(); clearTimeout(syncT); syncT = setTimeout(sync, 400);
 }
 function showSync(m){ $('sync').textContent = m || (Q.length ? Q.length + ' perubahan belum terkirim' : lastOk ? 'Tersinkron ' + lastOk.toTimeString().slice(0,5) : ''); }
-function setRole(){ document.body.classList.toggle('adm-off', !!SES && SES.role === 'user'); }
+function setRole(){ const r = SES && SES.role; document.body.classList.toggle('adm-off', !!SES && r === 'user'); document.body.classList.toggle('adm2-off', !!SES && r !== 'admin'); }
 function fillG(){
   const adm = SES && SES.role === 'admin', el = $('gSel');
-  el.innerHTML = GL.map(g => '<option' + (g === G ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + (adm ? '<option value="__new">+ Tambah gudang…</option>' : '');
-  el.hidden = GL.length < 2 && !adm;
+  el.innerHTML = GL.map(g => '<option' + (g === G ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + (adm ? '<option value="__new">+ Tambah gudang / departemen…</option>' : '');
+  el.hidden = GL.length < 2 && !adm; $('tRing').hidden = GL.length < 2;
 }
 function switchG(g, isNew){
   if (g === G) return;
@@ -281,7 +287,7 @@ $('gSel').onchange = () => {
   const v = $('gSel').value;
   if (v !== '__new') return switchG(v);
   $('gSel').value = G;
-  const nm = (prompt('Nama gudang baru (misalnya Gudang TM):') || '').trim();
+  const nm = (prompt('Nama gudang atau departemen baru (misalnya Gudang TM, Gudang SBY, HRD):') || '').trim();
   if (!nm) return;
   const ada = GL.find(x => x.toLowerCase() === nm.toLowerCase());
   ada ? switchG(ada) : switchG(nm, true);
@@ -334,12 +340,51 @@ $('logout').onclick = () => {
   if (Q.length && !confirm(Q.length + ' perubahan belum terkirim ke server dan akan hilang. Tetap keluar?')) return;
   if (!Q.length && !confirm('Keluar dari aplikasi?')) return;
   const url = SES && SES.url; SES = { url, user: '' }; Q = []; GL = []; saveQ(); localStorage.removeItem('kpi-g21-ses');
-  D = { set: tpl(), log: [] }; renderAll(); showLogin(); SES = null; setRole(); fillG(); showSync('');
+  Object.keys(localStorage).filter(k => k.indexOf(KEY) === 0 || k === 'kpi-g').forEach(k => localStorage.removeItem(k)); G = ''; D = { set: tpl(), log: [] }; renderAll(); showLogin(); SES = null; setRole(); fillG(); showSync('');
 };
 if (SES && SES.pin){ $('logout').hidden = false; setRole(); sync(); } else showLogin();
 setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 30000);
 window.addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+
+// ---------- RINGKASAN SEMUA GUDANG ----------
+async function loadRing(){
+  if (!SES) return; $('ringBox').innerHTML = '<p class="mut">Memuat…</p>';
+  try {
+    const r = await api({ gudang: G, ops: [], semua: true }, SES); if (!r.ok) throw new Error(r.err);
+    const sv = D; let sum = '', per = '';
+    Object.keys(r.semua).forEach(g => {
+      let R, set; D = { set: r.semua[g].set || tpl(), log: r.semua[g].log }; set = D.set;
+      try { R = calc(); } finally { D = sv; }
+      const avg = R.length ? R.reduce((a, o) => a + o.pakai, 0) / R.length : 0, err = R.reduce((a, o) => a + o.err, 0), perhatian = R.filter(o => o.pred === 'Perlu perbaikan' || o.pred === 'Kurang').length;
+      sum += '<tr><td>' + esc(g) + '</td><td>' + fmtD(set.mulai) + ' – ' + fmtD(set.selesai) + '</td><td>' + R.length + '</td><td>' + (R.length ? n1(avg) : '–') + '</td><td>' + err + '</td><td class="' + (perhatian ? 'neg' : '') + '">' + perhatian + '</td></tr>';
+      R.forEach(o => per += '<tr><td>' + esc(g) + '</td><td>' + esc(o.p.n) + '</td><td class="l">' + esc(o.p.r) + '</td><td>' + n1(o.pakai) + '</td><td class="l">' + chip(o.pred) + '</td><td>' + o.err + '</td></tr>');
+    });
+    $('ringBox').innerHTML = '<div class="box"><h2 style="font-size:17px;margin-bottom:8px">Ringkasan per gudang / departemen</h2><div class="tbl"><table><thead><tr><th>Gudang</th><th>Periode</th><th>Orang</th><th>Rata-rata nilai</th><th>Kesalahan</th><th>Perlu perhatian</th></tr></thead><tbody>' + sum + '</tbody></table></div></div>' +
+      '<div class="box"><h2 style="font-size:17px;margin-bottom:8px">Nilai per orang</h2><div class="tbl"><table><thead><tr><th>Gudang</th><th>Nama</th><th class="l">Peran</th><th>Nilai</th><th class="l">Predikat</th><th>Kesalahan</th></tr></thead><tbody>' + (per || '<tr><td colspan="6" class="mut">Belum ada anggota tim.</td></tr>') + '</tbody></table></div></div>';
+  } catch(e){ $('ringBox').innerHTML = '<p class="neg">Gagal memuat: ' + esc(e.message) + '</p>'; }
+}
+
+// ---------- AKUN PENGGUNA (admin) ----------
+let AK = [];
+async function akunApi(ops){
+  try { const r = await api({ gudang: G, ops, akun: true }, SES); if (!r.ok) throw new Error(r.err); AK = r.akun || []; renderAkun(); return true; }
+  catch(e){ toast('Gagal: ' + e.message); return false; }
+}
+function loadAkun(){ if (SES && SES.role === 'admin') akunApi([]); }
+function renderAkun(){
+  $('akunT').innerHTML = AK.map(a => '<tr><td>' + esc(a.u) + '</td><td class="l"><select data-ak="' + esc(a.u) + '|peran">' + ['admin','supervisor','user'].map(p => '<option' + (p === a.peran ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></td>' +
+    '<td class="l"><input list="gl" data-ak="' + esc(a.u) + '|gudang" value="' + esc(a.gudang) + '" placeholder="Gudang 21, HRD atau semua"></td>' +
+    '<td style="white-space:nowrap"><button class="b" type="button" data-pin="' + esc(a.u) + '" style="padding:4px 9px">Ganti PIN</button> <button class="b x" type="button" data-hu="' + esc(a.u) + '" style="padding:4px 9px">Hapus</button></td></tr>').join('');
+  $('gl').innerHTML = GL.map(g => '<option value="' + esc(g) + '">').join('');
+}
+$('akunT').addEventListener('change', ev => { const k = ev.target.dataset.ak; if (!k) return; const [u, f] = k.split('|'), a = AK.find(x => x.u === u); if (!a) return;
+  akunApi([{ t: 'akun', u, peran: f === 'peran' ? ev.target.value : a.peran, gudang: f === 'gudang' ? ev.target.value.trim() : a.gudang }]).then(ok => ok && toast('Akun diperbarui')); });
+$('akunT').addEventListener('click', ev => { const d = ev.target.dataset, a = AK.find(x => x.u === (d.pin || d.hu)); if (!a) return;
+  if (d.pin){ const pin = (prompt('PIN baru untuk ' + a.u + ' (minimal 4 angka):') || '').trim(); if (pin.length < 4) return pin && toast('PIN terlalu pendek'); akunApi([{ t: 'akun', u: a.u, peran: a.peran, gudang: a.gudang, pin }]).then(ok => ok && toast('PIN diganti')); }
+  if (d.hu && confirm('Hapus akun ' + a.u + '? Catatan yang pernah dibuatnya tetap tersimpan.')) akunApi([{ t: 'akundel', u: a.u }]); });
+$('addAkun').onclick = () => { const u = (prompt('Username baru:') || '').trim().replace(/\|/g, ''); if (!u) return; const pin = (prompt('PIN untuk ' + u + ' (minimal 4 angka, sebaiknya 6):') || '').trim(); if (pin.length < 4) return toast('PIN terlalu pendek');
+  akunApi([{ t: 'akun', u, pin, peran: 'user', gudang: G }]).then(ok => ok && toast('Akun dibuat untuk ' + G + '. Atur peran & gudangnya di tabel')); };
 
 // ---------- INSTALL (HP, tablet, PC) ----------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
